@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>갱년기 화이팅</title>
+<meta name="claude:search" content="큰 버튼으로 아침 수면을 기록하고 주간 그래프와 이모지 달력으로 수면 패턴을 보는 수면 도우미 웹앱입니다. 잠들기 전 호흡 안내, 빗소리·자연의 소리·클래식 수면 소리와 꺼짐 타이머, 오늘의 수면 습관 카드, 병원에서 보여 줄 요약 화면이 있습니다. 진한 초록과 연두색의 모던한 화면에 글씨가 크고 아래쪽에 탭 3개가 있습니다. 수면 일기, 불면 기록 앱.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light dark}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html{font-size:calc(17px * var(--fs,1));height:100%;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0}
+body{
+ --bg:light-dark(#ffffff,#08170f);--sf:light-dark(#eef6f0,#10261b);--sf2:light-dark(#dcefe2,#173525);
+ --ink:light-dark(#0c2016,#e6f3ea);--mut:light-dark(#47604f,#9fbcab);--ln:light-dark(#cfe3d5,#24422f);
+ --g:light-dark(#0f7a4d,#3fcf8e);--on:light-dark(#ffffff,#03140b);--deep:#0a4630;--lime:#c9f26b;--warn:light-dark(#9a3b12,#ffb38a);
+ margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;min-height:100%;
+ padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));word-break:keep-all}
+body.th-light{color-scheme:light}body.th-dark{color-scheme:dark}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h2{font-size:1.3rem;line-height:1.25;margin:2rem 0 .8rem}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:center;gap:.6rem;padding:.7rem max(16px,env(safe-area-inset-left,0px));background:var(--deep);color:#fff;position:sticky;top:0;z-index:5}
+header b{font-size:1.15rem;flex:1}
+header svg{width:30px;height:30px;flex:none}
+.gear{min-height:48px;padding:0 1rem;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-weight:600}
+.hero{background:linear-gradient(180deg,var(--deep),#0f6b45);color:#fff;padding:1.4rem 0 1.6rem;position:relative;overflow:hidden}
+.hero .wrap{position:relative;z-index:1}
+.hero h1{font-size:clamp(1.9rem,6vw,2.6rem);line-height:1.08;font-weight:800;max-width:12em}
+.hero p{opacity:.9;margin-top:.5rem}
+.hero .art{position:absolute;right:-20px;top:0;height:100%;width:min(60%,360px);opacity:.95}
+.big{display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%;min-height:72px;padding:.9rem 1.2rem;border-radius:20px;font-size:1.2rem;font-weight:700;background:var(--g);color:var(--on);text-align:center}
+.big.lime{background:var(--lime);color:#0b2a1a}
+.big.ghost{background:var(--sf);color:var(--ink);border:2px solid var(--ln)}
+.big:disabled{opacity:.45;cursor:default}
+.hero .big{margin-top:1.2rem;max-width:420px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:.8rem}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem;min-height:96px;padding:1rem 1.1rem;border-radius:20px;background:var(--sf);border:2px solid transparent;text-align:left}
+.tile b{font-size:1.15rem}.tile span{color:var(--mut);font-size:.92rem}
+.tile .em{font-size:1.8rem;line-height:1}
+.tile[aria-pressed=true]{border-color:var(--g);background:var(--sf2)}
+.snd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.snd .tile{align-items:center;text-align:center;min-height:120px;justify-content:center}
+.snd .em{font-size:2.4rem}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.4rem;padding:.35rem;border-radius:18px;background:var(--sf)}
+.seg button{min-height:56px;border-radius:14px;font-weight:700;font-size:1.05rem}
+.seg button[aria-pressed=true]{background:var(--g);color:var(--on)}
+.lbl{font-weight:700;margin:1.4rem 0 .6rem;font-size:1.1rem}
+.note{font-size:.88rem;color:var(--mut)}
+.card{background:var(--sf);border-radius:22px;padding:1.2rem}
+.banner{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;margin-top:1rem;padding:.9rem 1rem;border-radius:16px;background:var(--sf2);font-size:.95rem}
+.banner button{min-height:48px;padding:0 1rem;border-radius:12px;background:var(--g);color:var(--on);font-weight:700}
+.sat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.sat .tile{align-items:center;text-align:center;min-height:118px;justify-content:center}
+.sat .em{font-size:2.8rem}
+.chips{display:flex;flex-wrap:wrap;gap:.55rem}
+.chip{min-height:56px;padding:0 1.15rem;border-radius:999px;background:var(--sf);border:2px solid var(--ln);font-weight:600;font-size:1.02rem}
+.chip[aria-pressed=true]{background:var(--g);border-color:var(--g);color:var(--on)}
+.time{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:.6rem;align-items:center}
+.time .v{text-align:center;font-size:1.7rem;font-weight:800}
+.step{min-height:64px;border-radius:16px;background:var(--sf2);font-weight:700}
+input[type=range]{width:100%;height:44px;accent-color:var(--g);margin:.3rem 0 0}
+.daynav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.5rem;align-items:center;margin-top:1rem}
+.daynav b{text-align:center;font-size:1.15rem}
+.daynav button{min-height:52px;padding:0 .9rem;border-radius:14px;background:var(--sf);font-weight:600}
+.daynav button:disabled{opacity:.35}
+.find{font-size:clamp(1.45rem,4.6vw,1.9rem);font-weight:800;line-height:1.2;margin:1.4rem 0 1rem}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.kpi div{background:var(--sf);border-radius:18px;padding:.9rem}
+.kpi b{display:block;font-size:1.4rem;line-height:1.2}
+.kpi span{font-size:.85rem;color:var(--mut)}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.4rem;align-items:end;height:230px;margin-top:1rem;padding:0 .2rem}
+.bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:.2rem;text-align:center}
+.bar i{display:block;width:72%;max-width:44px;border-radius:10px 10px 4px 4px;background:var(--g)}
+.bar i.none{background:none;border:2px dashed var(--ln);height:30px!important}
+.bar em{font-style:normal;font-size:1.3rem;line-height:1}
+.bar small{font-size:.8rem;color:var(--mut)}
+.bar .h{font-size:.82rem;font-weight:700}
+.bar.today small{color:var(--g);font-weight:800}
+ul.say{list-style:none;padding:0;margin:0;display:grid;gap:.6rem}
+ul.say li{background:var(--sf);border-radius:16px;padding:.9rem 1rem}
+.cmp{display:grid;gap:.6rem}
+.cmp div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.4em;gap:.6rem;align-items:center}
+.cmp i{display:block;height:22px;border-radius:8px;background:var(--g)}
+.cmp i.best{background:var(--lime)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;text-align:center}
+.cal .w{font-size:.8rem;color:var(--mut);padding:.2rem 0}
+.cal button{min-height:54px;border-radius:12px;background:var(--sf);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.78rem;line-height:1.1;padding:2px}
+.cal button em{font-style:normal;font-size:1.3rem}
+.cal button.fut{opacity:.35}
+.cal button.tdy{outline:2px solid var(--g)}
+.warn{border:2px solid var(--warn);color:var(--ink);border-radius:18px;padding:1rem;margin-top:1.2rem}
+.warn b{color:var(--warn)}
+.habit{background:var(--deep);color:#fff;border-radius:26px;padding:1.5rem 1.3rem 1.3rem;margin-top:1.2rem;position:relative;overflow:hidden}
+.habit .tag{display:inline-block;background:var(--lime);color:#0b2a1a;font-weight:700;border-radius:999px;padding:.2rem .8rem;font-size:.88rem}
+.habit h3{font-size:clamp(1.6rem,5vw,2.1rem);line-height:1.15;margin:.9rem 0 .7rem}
+.habit p{font-size:1.12rem;line-height:1.65;opacity:.95}
+.habit .why{font-size:.9rem;opacity:.8;margin-top:.9rem}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin-top:.8rem}
+details{background:var(--sf);border-radius:18px;padding:.4rem 1rem;margin-top:1rem}
+summary{min-height:52px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+details li{margin:.4rem 0}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs button{min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:700;font-size:1rem;color:var(--mut)}
+nav.tabs button span{font-size:1.6rem;line-height:1}
+nav.tabs button[aria-current=page]{color:var(--g)}
+nav.tabs button[aria-current=page] b{border-bottom:3px solid var(--g)}
+.ov{position:fixed;inset:0;z-index:20;overflow-y:auto;display:none}
+.ov.on{display:block}
+.ov.dark{background:#040d08;color:#d7e9dd;color-scheme:dark}
+.ov.sheet{background:rgba(0,0,0,.5)}
+.ov .in{max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px))}
+.ov .top{display:flex;justify-content:flex-end}
+.x{min-height:52px;padding:0 1.2rem;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700}
+.sheet .in{background:var(--bg);color:var(--ink);border-radius:26px 26px 0 0;margin-top:12vh;min-height:88vh}
+.sheet .x{background:var(--sf)}
+.breath{display:grid;place-items:center;height:min(62vw,280px);margin:1rem 0}
+.circle{width:min(56vw,250px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#58e0a2,#0f6b45 70%);display:grid;place-items:center;text-align:center;color:#fff;transform:scale(.62);transition:transform 4s ease-in-out}
+.circle b{font-size:1.25rem;line-height:1.25;display:block;padding:0 1rem}
+.circle span{font-size:2rem;font-weight:800}
+.script{font-size:1.18rem;line-height:1.75;color:#cfe3d6;margin:1rem 0}
+.dark .big.ghost{background:#0e2017;color:#d7e9dd;border-color:#1f3a2b}
+.dark .tile{background:#0e2017}
+.dark .tile span{color:#9fbcab}
+.dark .seg{background:#0e2017}
+.dark .seg button[aria-pressed=true]{background:#2fa874;color:#03140b}
+.dark h2{color:#e6f3ea}
+.play{width:min(52vw,220px);aspect-ratio:1;border-radius:50%;background:#123524;color:#bdf2d4;font-size:3.4rem;display:grid;place-items:center;margin:1.5rem auto;border:3px solid #2a6a4a}
+.remain{text-align:center;font-size:2.4rem;font-weight:800;letter-spacing:.02em;color:#bfe2cd}
+.sndname{text-align:center;font-size:1.3rem;margin-top:2rem;color:#9fbcab}
+.sndname em{display:block;font-style:normal;font-size:4rem;opacity:.5}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:.9rem 1.3rem;border-radius:16px;font-weight:700;z-index:30;display:none;max-width:90vw;text-align:center}
+.toast.on{display:block}
+.doc{background:#fff;color:#111;color-scheme:light}
+.doc .in{max-width:720px}
+.doc h2{font-size:1.6rem;margin:.6rem 0 .3rem}
+.doc .x{background:#eef3ef}
+.doc table{width:100%;border-collapse:collapse;margin-top:1rem;font-size:1.05rem}
+.doc td{padding:.7rem .3rem;border-bottom:1px solid #dde5df;vertical-align:top}
+.doc td:first-child{color:#4b5b51;width:42%}
+.doc .hb{display:grid;grid-template-columns:8em minmax(0,1fr) 3.5em;gap:.5rem;align-items:center;margin:.35rem 0}
+.doc .hb i{display:block;height:18px;background:#0f7a4d;border-radius:6px}
+.small{font-size:.9rem;color:#4b5b51;margin-top:1rem}
+.foot{margin:2.4rem 0 1rem;font-size:.85rem;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){.circle{transition:none!important}}
+@media(max-width:420px){.kpi b{font-size:1.15rem}.cmp div{grid-template-columns:6.5em minmax(0,1fr) 3em}}
+</style>
+</head>
+<body class="th-auto">
+<header>
+ <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#0f7a4d"/><path d="M20 7a9 9 0 1 0 6 14A7.5 7.5 0 0 1 20 7z" fill="#c9f26b"/></svg>
+ <b>갱년기 화이팅</b>
+ <button class="gear" data-a="settings" aria-label="설정 열기">설정</button>
+</header>
+<main id="view"><div class="wrap"><p style="padding:2rem 0">불러오는 중이에요…</p></div></main>
+<nav class="tabs" aria-label="메뉴">
+ <button data-a="tab" data-v="tonight"><span>🌙</span><b>오늘 밤</b></button>
+ <button data-a="tab" data-v="record"><span>📝</span><b>기록</b></button>
+ <button data-a="tab" data-v="habit"><span>💡</span><b>수면 습관</b></button>
+</nav>
+<div class="ov" id="ov" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="supabase.js"></script>
+<script>
+{
+/* ---------- 운영자 콘텐츠 (sounds / routines / habit_cards 표와 같은 내용) ---------- */
+const SOUNDS=[
+ {id:1,cat:'rain',em:'🌧️',label:'빗소리',obj:'빗소리를',youtube_id:'SAMPLE_RAIN_01'},
+ {id:2,cat:'nature',em:'🌲',label:'자연의 소리',obj:'자연의 소리를',youtube_id:'SAMPLE_NATURE_01'},
+ {id:3,cat:'classic',em:'🎻',label:'클래식',obj:'클래식을',youtube_id:'SAMPLE_CLASSIC_01'}];
+const ROUT={
+ fall_asleep:{t:'잠들기 어려울 때',d:'4-7-8 호흡과 몸 이완',em:'😮‍💨',sec:300,ph:[['코로 들이쉬세요',4],['숨을 멈추세요',7],['입으로 내쉬세요',8]],
+  s:'편안하게 누워 눈을 감으세요. 코로 넷을 세며 숨을 들이쉬고, 일곱을 세며 멈추고, 여덟을 세며 입으로 천천히 내쉽니다. 다섯 번 반복합니다. 이제 발끝부터 힘을 빼 봅니다.'},
+ anxiety:{t:'걱정이 많을 때',d:'걱정을 상자에 넣고 내려놓기',em:'🫶',sec:360,ph:[['들이쉬세요',4],['천천히 내쉬세요',6]],
+  s:'걱정을 하나씩 떠올리고, 그 걱정을 작은 상자에 넣는다고 상상해 보세요. 상자를 닫고 내일 아침에 열기로 약속합니다. 이제 숨에만 마음을 둡니다.'},
+ hot_flash:{t:'몸이 뜨거울 때',d:'몸을 식히는 길게 내쉬기',em:'🌬️',sec:240,ph:[['코로 들이쉬세요',4],['입으로 길게 내쉬세요',8]],
+  s:'이불을 조금 걷고 손과 발을 밖으로 내놓으세요. 입을 살짝 오므리고 시원한 바람을 불듯 천천히 길게 내쉽니다. 내쉴 때마다 몸의 열이 빠져나간다고 생각해 보세요.'},
+ night_wake:{t:'밤중에 깼을 때',d:'시계 보지 않고 다시 잠들기',em:'🌙',sec:240,ph:[['들이쉬세요',4],['천천히 내쉬세요',6]],
+  s:'시계는 보지 않아도 괜찮아요. 누운 채로 천천히 숨을 쉬어 봅니다. 숨을 내쉴 때마다 어깨와 턱의 힘이 빠져나간다고 생각해 보세요.'},
+ early_wake:{t:'새벽에 일찍 깼을 때',d:'고마운 일 떠올리며 쉬기',em:'🌅',sec:300,ph:[['들이쉬세요',4],['천천히 내쉬세요',6]],
+  s:'아직 일어나지 않아도 괜찮아요. 몸을 편안히 두고 오늘 하루 고마운 일 세 가지를 천천히 떠올려 보세요. 15분이 지나도 잠이 오지 않으면 잠시 일어나 어두운 곳에서 쉬어도 됩니다.'}};
+const CARDS=[
+ ['temperature','침실을 조금 시원하게','침실은 조금 서늘하게, 이불은 얇은 것을 여러 겹 준비해 두면 더울 때 하나씩 걷을 수 있어요.'],
+ ['temperature','잠옷은 땀이 잘 마르는 것으로','면이나 땀이 잘 마르는 옷감의 잠옷이 좋아요. 머리맡에 갈아입을 옷을 하나 두세요.'],
+ ['temperature','찬물 한 컵을 머리맡에','몸이 뜨거워져 깼을 때 마실 수 있도록 미지근하거나 시원한 물을 준비해 두세요.'],
+ ['caffeine','커피는 점심 전까지','커피와 녹차는 오후에 마시면 밤까지 영향을 줄 수 있어요. 오후에는 보리차를 드셔 보세요.'],
+ ['caffeine','저녁 늦게 많이 마시지 않기','잠들기 2시간 전부터는 물을 조금만 드시면 밤중에 화장실 때문에 깨는 일이 줄어요.'],
+ ['schedule','매일 같은 시간에 일어나기','잠을 설친 날에도 일어나는 시간을 같게 하면 몸의 시계가 자리를 잡아요.'],
+ ['schedule','잠이 올 때 눕기','졸리지 않은데 일찍 누우면 오히려 뒤척이게 돼요. 졸릴 때 잠자리에 드세요.'],
+ ['schedule','낮잠은 짧게','낮잠은 오후 3시 전에 20분 이내로만 주무세요.'],
+ ['schedule','잠이 안 오면 잠시 일어나기','누워서 오래 뒤척이면 잠자리가 긴장되는 곳이 돼요. 잠시 일어나 어두운 곳에서 쉬다가 졸릴 때 다시 누우세요.'],
+ ['light','아침 햇볕 쬐기','아침에 일어나 밝은 빛을 쬐면 밤에 잠이 잘 와요. 창가에서 10분이면 충분해요.'],
+ ['light','잠들기 1시간 전에는 화면 줄이기','휴대폰과 텔레비전 화면을 줄이고 조명을 어둡게 해 보세요.'],
+ ['activity','낮에 걷기','낮에 30분 정도 걸으면 밤에 깊이 자는 데 도움이 돼요. 잠들기 직전 운동은 피하세요.'],
+ ['mind','걱정 내려놓는 시간 만들기','저녁에 10분 동안 걱정을 종이에 적어 두면 잠자리에서 걱정이 덜 떠올라요.'],
+ ['mind','잠에 너무 애쓰지 않기',"'꼭 자야 한다'는 생각이 오히려 잠을 쫓아요. 편히 쉬는 것만으로도 몸은 회복돼요."]];
+const CATN={temperature:'온도',caffeine:'커피·물',schedule:'생활 리듬',light:'빛',activity:'움직임',mind:'마음'};
+const REASONS={hot_flash:'열감·땀',toilet:'화장실',worry:'걱정',early_wake:'새벽에 일찍 깸'};
+const SAT={1:['😫','힘들었어요'],2:['😐','보통이에요'],3:['😊','잘 잤어요']};
+const WD=['일','월','화','수','목','금','토'];
+const DEMO_RAW={"A":[["2026-11-12",2,"22:40","06:52",["early_wake"],0,1,1,3],["2026-11-13",3,"22:11","06:51",[],0,1,1,3],["2026-11-15",3,"23:17","06:00",["hot_flash"],1,1,1,1],["2026-11-17",2,"22:18","06:29",["hot_flash"],1,0,1,0],["2026-11-18",2,"22:31","06:16",["worry"],1,0,0,1],["2026-11-19",1,"22:20","06:28",["hot_flash","toilet","early_wake"],0,1,1,0],["2026-11-20",1,"22:17","06:37",["hot_flash","toilet","worry"],0,0,0,1],["2026-11-21",2,"23:29","06:14",["hot_flash","worry"],0,0,1,2],["2026-11-24",1,"23:09","07:07",["hot_flash"],0,1,0,2],["2026-11-25",2,"23:35","06:16",["hot_flash","early_wake"],0,1,0,3],["2026-11-26",2,"22:20","06:21",[],1,1,0,0],["2026-11-27",1,"23:06","05:56",["hot_flash","toilet","early_wake"],0,1,0,1],["2026-11-28",2,"23:06","06:36",["hot_flash"],0,1,0,0],["2026-11-29",1,"22:18","06:21",["hot_flash","early_wake"],1,1,1,3],["2026-11-30",1,"22:23","06:07",["hot_flash","worry"],1,0,0,0],["2026-12-01",3,"22:18","06:53",["hot_flash"],0,0,0,0],["2026-12-02",2,"22:40","06:18",[],0,1,0,0],["2026-12-03",2,"23:09","06:58",["hot_flash"],0,1,1,1],["2026-12-06",3,"22:43","06:25",[],1,0,0,3],["2026-12-07",3,"23:37","06:09",[],1,0,0,0],["2026-12-09",2,"23:36","06:02",["toilet"],0,1,1,1]],"B":[["2026-11-21",1,"22:32","04:29",["toilet","worry","early_wake"],0,0,1,0],["2026-11-22",1,"22:05","05:05",["early_wake"],1,0,0,0],["2026-11-23",3,"22:05","04:34",["early_wake"],0,1,1,1],["2026-11-24",3,"21:19","05:13",["hot_flash"],0,0,1,1],["2026-11-27",2,"22:11","04:25",["hot_flash","early_wake"],0,0,0,2],["2026-11-28",2,"22:26","05:07",["early_wake"],0,0,1,2],["2026-12-01",1,"21:26","04:26",["toilet","early_wake"],0,0,0,2],["2026-12-02",2,"22:45","05:11",["toilet"],0,0,1,3],["2026-12-03",2,"21:45","05:17",["early_wake"],0,0,0,1],["2026-12-04",1,"21:28","04:49",["hot_flash","toilet","worry","early_wake"],0,0,0,3],["2026-12-06",3,"22:13","04:10",[],0,0,0,0],["2026-12-07",2,"22:13","04:58",["early_wake"],0,0,0,0],["2026-12-08",3,"22:03","04:37",[],0,0,1,1],["2026-12-09",2,"21:56","04:41",[],0,1,0,2],["2026-12-10",2,"22:45","04:52",["toilet"],0,1,0,1],["2026-12-11",2,"22:10","05:06",["hot_flash","early_wake"],0,0,1,2]],"C":[["2026-11-26",2,"00:19","06:56",[],0,1,0,0],["2026-11-27",3,"00:18","06:44",["worry"],0,1,1,3],["2026-11-28",3,"23:55","07:26",[],0,0,1,0],["2026-11-29",2,"23:43","07:24",["worry"],1,1,1,1],["2026-12-01",2,"23:34","06:26",["worry"],0,1,1,2],["2026-12-04",2,"00:52","06:27",["worry"],0,0,0,3],["2026-12-05",3,"23:28","07:05",[],0,0,0,1],["2026-12-06",1,"23:50","07:26",["toilet","worry"],1,0,0,0],["2026-12-07",2,"00:41","06:49",[],0,1,0,0],["2026-12-08",2,"23:38","06:21",["toilet","worry"],0,0,1,3],["2026-12-10",1,"00:00","07:36",["hot_flash"],0,1,0,2],["2026-12-11",3,"00:41","07:18",[],0,0,0,1]]};
+const DEMO_NAME={A:'예시 A · 열감 때문에 자주 깸',B:'예시 B · 새벽에 일찍 깸',C:'예시 C · 걱정 때문에 늦게 잠듦'};
+
+/* ---------- 날짜·시간 도우미 ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const diffD=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const kday=s=>{const d=pd(s);return (d.getMonth()+1)+'월 '+d.getDate()+'일 ('+WD[d.getDay()]+')'};
+const tmin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const mt=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)};
+const kt=t=>{const m=tmin(t),h=Math.floor(m/60),mm=pad(m%60);
+ const w=h===0?'밤':h<6?'새벽':h<12?'오전':h<18?(h===12?'낮':'오후'):h<21?'저녁':'밤';
+ const hh=h%12===0?12:h%12;return w+' '+hh+':'+mm};
+const dur=(b,w)=>{let d=tmin(w)-tmin(b);if(d<=0)d+=1440;return d};
+const hm=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h+'시간'+(r?' '+r+'분':'')};
+const avgClock=(arr,night)=>{if(!arr.length)return null;const v=arr.map(t=>{let m=tmin(t);if(night&&m<720)m+=1440;return m});return mt(Math.round(v.reduce((a,b)=>a+b,0)/v.length))};
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+
+/* ---------- 상태 ---------- */
+const LS={get(k,d){try{const v=localStorage.getItem('gh.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('gh.'+k,JSON.stringify(v))}catch(e){}}};
+const clean=r=>{if(!r||!/^\d{4}-\d\d-\d\d$/.test(r.date))return null;const t=x=>/^\d\d:\d\d$/.test(x)?x:null;
+ return{date:r.date,sat:[1,2,3].includes(+r.sat)?+r.sat:2,bed:t(r.bed)||'23:00',wake:t(r.wake)||'06:30',
+  reasons:Array.isArray(r.reasons)?r.reasons.filter(x=>REASONS[x]):[],nap:!!r.nap,coffee:!!r.coffee,ex:!!r.ex,sound:[1,2,3].includes(+r.sound)?+r.sound:0}};
+function buildDemo(){const shift=diffD('2026-12-11',addD(today(),-1));const o={};
+ for(const k in DEMO_RAW){o[k]={};for(const a of DEMO_RAW[k]){const date=addD(a[0],shift);
+  o[k][date]={date,sat:a[1],bed:a[2],wake:a[3],reasons:a[4].slice(),nap:!!a[5],coffee:!!a[6],ex:!!a[7],sound:a[8]}}}return o}
+const DEF={fs:1,theme:'auto',remind:true,rtime:'22:00',lastSound:1,timer:60,lastPlay:null};
+const S={tab:'tonight',rv:'form',week:0,month:0,card:null,
+ set:Object.assign({},DEF,LS.get('set',{})),
+ mine:{},demo:buildDemo(),mode:LS.get('mode',null),demoUser:LS.get('demoUser','A'),store:'local',form:null};
+{const m=LS.get('mine',{});for(const k in m){const r=clean(m[k]);if(r)S.mine[r.date]=r}}
+if(!S.mode)S.mode=Object.keys(S.mine).length?'mine':'demo';
+const recs=()=>S.mode==='mine'?S.mine:S.demo[S.demoUser];
+const list=()=>Object.values(recs()).sort((a,b)=>a.date<b.date?-1:1);
+
+/* ---------- 저장소: Supabase ---------- */
+/* 공개용(publishable) 키: 브라우저에 넣어도 되는 키입니다. 데이터는 행 단위 보안(RLS)으로 보호됩니다.
+   secret / service_role 키는 절대 이 파일에 넣지 마세요. */
+const SB_URL='https://dmqjwhpryxieolmnlskv.supabase.co';
+const SB_KEY='sb_publishable_uwjz-zAtCCpsDfHswmqx5Q_dQVxPmco';
+let SB=null,UID=null,setTimer=null;
+const DEMO_IDS={'11111111-1111-4111-8111-111111111111':'A','22222222-2222-4222-8222-222222222222':'B','33333333-3333-4333-8333-333333333333':'C'};
+const FS=['normal','large','xlarge'];
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dec=v=>{const t=document.createElement('textarea');t.innerHTML=v;return t.value};
+const toRow=r=>({user_id:UID,log_date:r.date,satisfaction:r.sat,bed_time:r.bed,wake_time:r.wake,wake_reasons:r.reasons,nap:r.nap,coffee:r.coffee,exercise:r.ex,sound_id:r.sound||null});
+const fromRow=x=>clean({date:x.log_date,sat:x.satisfaction,bed:String(x.bed_time).slice(0,5),wake:String(x.wake_time).slice(0,5),reasons:x.wake_reasons,nap:x.nap,coffee:x.coffee,ex:x.exercise,sound:x.sound_id||0});
+function saveSet(){LS.set('set',S.set);applySet();clearTimeout(setTimer);
+ if(SB&&UID)setTimer=setTimeout(async()=>{const s=S.set,lp=s.lastPlay;
+  const{error}=await SB.from('user_settings').upsert({user_id:UID,font_size:FS[s.fs]||'large',dark_mode:s.theme==='auto'?null:s.theme==='dark',reminder_on:s.remind,reminder_time:s.rtime,
+   last_sound_id:s.lastSound,last_timer_min:s.timer,last_play_date:lp?lp.date:null,last_play_hour:lp?lp.hour:null});
+  if(error)console.warn('설정 저장 실패',error.message)},800)}
+async function putRec(r){if(S.mode==='demo'){S.demo[S.demoUser][r.date]=r;return}
+ S.mine[r.date]=r;LS.set('mine',S.mine);
+ if(SB&&UID){const{error}=await SB.from('sleep_logs').upsert(toRow(r),{onConflict:'user_id,log_date'});if(error)toast('서버 저장이 잘 안 됐어요. 이 기기에는 저장해 두었어요.')}}
+async function delRec(date){if(S.mode==='demo'){delete S.demo[S.demoUser][date];return}
+ delete S.mine[date];LS.set('mine',S.mine);
+ if(SB&&UID){const{error}=await SB.from('sleep_logs').delete().eq('user_id',UID).eq('log_date',date);if(error)toast('서버에서 지우지 못했어요')}}
+function demoFromRows(rows){const raw={A:[],B:[],C:[]};let max='0';
+ rows.forEach(x=>{const k=DEMO_IDS[x.user_id];const r=fromRow(x);if(k&&r){raw[k].push(r);if(r.date>max)max=r.date}});
+ const shift=diffD(max,addD(today(),-1)),o={A:{},B:{},C:{}};
+ for(const k in raw)raw[k].forEach(r=>{r.date=addD(r.date,shift);o[k][r.date]=r});return o}
+async function initSb(){
+ if(!window.supabase){S.sbErr=true;render();return}
+ try{
+ SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+ /* 운영자 콘텐츠: 누구나 읽기 */
+ SB.from('routines').select('type,title,script,duration_sec').then(({data})=>{(data||[]).forEach(x=>{const r=ROUT[x.type];if(r){r.t=esc(x.title);r.s=esc(x.script);r.sec=+x.duration_sec||r.sec}});if(!ov.classList.contains('on'))render()});
+ SB.from('habit_cards').select('category,title,body').order('id').then(({data})=>{if(data&&data.length){CARDS.length=0;data.forEach(x=>CARDS.push([CATN[x.category]?x.category:'mind',esc(x.title),esc(x.body)]));S.card=null;if(!ov.classList.contains('on'))render()}});
+ SB.from('sounds').select('id,label,youtube_id').eq('is_active',true).then(({data})=>{(data||[]).forEach(x=>{const s=SOUNDS.find(y=>y.id===x.id);if(s){s.label=esc(x.label);s.youtube_id=x.youtube_id}})});
+ /* 예시(가상) 기록: 누구나 읽기만 */
+ SB.from('sleep_logs').select('*').eq('is_demo',true).then(({data})=>{if(data&&data.length){S.demo=demoFromRows(data);if(S.mode==='demo'&&!ov.classList.contains('on'))render()}});
+ /* 내 계정: 가입 없이 익명 로그인 */
+ let{data:{session}}=await SB.auth.getSession();
+ if(!session){const{data,error}=await SB.auth.signInAnonymously();if(error){console.warn('익명 로그인 실패',error.message);S.sbErr=true;render();return}session=data.session}
+ UID=session.user.id;
+ const{data:logs,error}=await SB.from('sleep_logs').select('*').eq('user_id',UID).eq('is_demo',false);
+ if(error){S.sbErr=true;render();return}
+ const m={};(logs||[]).forEach(x=>{const r=fromRow(x);if(r)m[r.date]=r});
+ const up=Object.values(S.mine).filter(r=>!m[r.date]);
+ if(up.length){const{error:e2}=await SB.from('sleep_logs').upsert(up.map(toRow),{onConflict:'user_id,log_date'});if(!e2)up.forEach(r=>m[r.date]=r)}
+ S.mine=m;S.store='sb';LS.set('mine',m);if(!LS.get('mode',null)&&Object.keys(m).length)S.mode='mine';
+ const{data:st}=await SB.from('user_settings').select('*').eq('user_id',UID).maybeSingle();
+ if(st){Object.assign(S.set,{fs:Math.max(0,FS.indexOf(st.font_size)),theme:st.dark_mode==null?'auto':st.dark_mode?'dark':'light',remind:!!st.reminder_on,
+  rtime:String(st.reminder_time).slice(0,5),lastSound:st.last_sound_id||1,timer:st.last_timer_min||60,
+  lastPlay:st.last_play_date?{date:st.last_play_date,hour:st.last_play_hour,sound:st.last_sound_id}:S.set.lastPlay});LS.set('set',S.set);applySet()}
+ else saveSet();
+ if(!document.querySelector('input[type=range]:focus')&&!ov.classList.contains('on'))render();
+ }catch(e){console.warn(e);S.sbErr=true;render()}}
+
+/* ---------- 음성 읽기 ---------- */
+let TTS=null,speaking=false;
+function speak(text){stopSpeak();speaking=true;syncSpeak();
+ if(TTS){TTS.speak(text,{language:'ko',rate:.9}).catch(()=>{}).finally(()=>{speaking=false;syncSpeak()});return}
+ if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=.85;u.onend=u.onerror=()=>{speaking=false;syncSpeak()};speechSynthesis.speak(u)}
+ else{speaking=false;toast('이 화면에서는 음성 읽기를 쓸 수 없어요');syncSpeak()}}
+function stopSpeak(){try{TTS&&TTS.stop()}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}speaking=false;syncSpeak()}
+function syncSpeak(){document.querySelectorAll('[data-a=speak]').forEach(b=>{b.textContent=speaking?'⏹ 읽기 멈추기':b.dataset.l||'🔊 음성으로 듣기'})}
+
+/* ---------- 수면 소리 (브라우저에서 직접 만드는 소리) ---------- */
+const A={ac:null,master:null,nodes:[],ivs:[],playing:false,id:0,endAt:0,left:0,tick:null};
+function noiseBuf(ac){const b=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=b.getChannelData(0);let last=0;
+ for(let i=0;i<d.length;i++){const w=Math.random()*2-1;last=(last+.02*w)/1.02;d[i]=w*.6+last*3}return b}
+function loopNoise(f1,f2,g){const ac=A.ac,s=ac.createBufferSource();s.buffer=A.nb;s.loop=true;s.playbackRate.value=.9+Math.random()*.2;
+ const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=f1;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=f2;
+ const ga=ac.createGain();ga.gain.value=g;s.connect(hp).connect(lp).connect(ga).connect(A.master);s.start();A.nodes.push(s);return ga}
+function blip(freq,len,vol,type){const ac=A.ac,t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';
+ o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+ o.connect(g).connect(A.master);o.start(t);o.stop(t+len+.05);return o}
+const BUILD={
+ rain(){loopNoise(500,4500,.35);loopNoise(60,600,.35);
+  A.ivs.push(setInterval(()=>{if(Math.random()<.5){const ac=A.ac,t=ac.currentTime,s=ac.createBufferSource();s.buffer=A.nb;
+   const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1800+Math.random()*3500;bp.Q.value=2;const g=ac.createGain();
+   g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+.04);s.connect(bp).connect(g).connect(A.master);s.start(t,Math.random()*3,.06)}},70))},
+ nature(){const wind=loopNoise(200,1200,.18);loopNoise(1800,5000,.05);
+  const lfo=A.ac.createOscillator(),lg=A.ac.createGain();lfo.frequency.value=.07;lg.gain.value=.1;lfo.connect(lg).connect(wind.gain);lfo.start();A.nodes.push(lfo);
+  const bird=()=>{const ac=A.ac,n=2+Math.floor(Math.random()*4),base=2600+Math.random()*1400;
+   for(let i=0;i<n;i++){const t=ac.currentTime+i*.16,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(base,t);
+    o.frequency.exponentialRampToValueAtTime(base*1.35,t+.09);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.02);
+    g.gain.exponentialRampToValueAtTime(.0001,t+.12);o.connect(g).connect(A.master);o.start(t);o.stop(t+.15)}};
+  A.ivs.push(setInterval(()=>{if(Math.random()<.35)bird()},1500))},
+ classic(){/* 파헬벨 카논(퍼블릭 도메인)의 화음 진행을 잔잔하게 */
+  const ch=[[146.8,220,293.7,370],[110,220,277.2,329.6],[123.5,246.9,293.7,370],[92.5,185,277.2,370],[98,196,246.9,293.7],[73.4,220,293.7,370],[98,196,246.9,293.7],[110,220,277.2,329.6]];
+  let step=0;const pat=[1,2,3,2,1,2,3,2];
+  const play=()=>{const c=ch[Math.floor(step/8)%8],k=step%8;if(k===0)blip(c[0],3.6,.12,'sine');blip(c[pat[k]],1.6,.06,'triangle');step++};
+  play();A.ivs.push(setInterval(play,500))}};
+function startSound(id,min){
+ try{if(!A.ac){A.ac=new (window.AudioContext||window.webkitAudioContext)();A.nb=noiseBuf(A.ac)}}catch(e){toast('이 기기에서는 소리를 낼 수 없어요');return}
+ stopNodes();A.ac.resume();const ac=A.ac;A.master=ac.createGain();A.master.gain.setValueAtTime(0,ac.currentTime);
+ A.master.gain.linearRampToValueAtTime(.9,ac.currentTime+3);A.master.connect(ac.destination);
+ const s=SOUNDS.find(x=>x.id===id)||SOUNDS[0];BUILD[s.cat]();A.id=s.id;A.playing=true;A.left=min*60;A.endAt=Date.now()+A.left*1000;
+ S.set.lastSound=s.id;S.set.timer=min;S.set.lastPlay={date:today(),hour:new Date().getHours(),sound:s.id};saveSet();
+ clearInterval(A.tick);A.tick=setInterval(tickSound,1000);openSoundView()}
+function stopNodes(){A.ivs.forEach(clearInterval);A.ivs=[];A.nodes.forEach(n=>{try{n.stop()}catch(e){}});A.nodes=[];
+ if(A.master){try{A.master.disconnect()}catch(e){}}A.master=null}
+function stopSound(){clearInterval(A.tick);stopNodes();A.playing=false;A.left=0;try{A.ac&&A.ac.suspend()}catch(e){}}
+function toggleSound(){if(!A.master)return;if(A.playing){A.left=Math.max(0,(A.endAt-Date.now())/1000);A.ac.suspend();A.playing=false}
+ else{A.endAt=Date.now()+A.left*1000;A.ac.resume();A.playing=true}openSoundView()}
+function tickSound(){if(!A.playing)return;const left=(A.endAt-Date.now())/1000;
+ if(left<=20&&A.master&&!A.fading){A.fading=true;A.master.gain.cancelScheduledValues(A.ac.currentTime);A.master.gain.setValueAtTime(A.master.gain.value,A.ac.currentTime);A.master.gain.linearRampToValueAtTime(0,A.ac.currentTime+Math.max(1,left))}
+ if(left<=0){A.fading=false;stopSound();const r=document.getElementById('remain');if(r){r.textContent='소리가 꺼졌어요';const p=document.getElementById('playb');if(p)p.textContent='▶'}return}
+ if(left>20)A.fading=false;const r=document.getElementById('remain');if(r)r.textContent=clock(left)}
+const clock=s=>{s=Math.ceil(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+pad(m):m)+':'+pad(x)};
+
+/* ---------- 화면 공통 ---------- */
+const $=s=>document.querySelector(s);
+const view=$('#view'),ov=$('#ov');
+const pr=b=>'aria-pressed="'+(!!b)+'"';
+let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
+function applySet(){document.documentElement.style.setProperty('--fs',[1,1.15,1.3][S.set.fs]||1);
+ document.body.className='th-'+S.set.theme}
+const tlab=m=>m>=60?(m/60)+'시간':m+'분';
+const sndBlock=()=>'<div class="snd">'+SOUNDS.map(s=>'<button class="tile" data-a="play" data-v="'+s.id+'" '+pr(S.set.lastSound===s.id)+'><span class="em">'+s.em+'</span><b>'+s.label+'</b></button>').join('')+'</div>'+
+ '<p class="lbl">꺼짐 타이머</p><div class="seg">'+[30,60,120].map(m=>'<button data-a="timer" data-v="'+m+'" '+pr(S.set.timer===m)+'>'+tlab(m)+'</button>').join('')+'</div>';
+
+/* ---------- 🌙 오늘 밤 ---------- */
+function vTonight(){const last=SOUNDS.find(s=>s.id===S.set.lastSound)||SOUNDS[0];
+ return '<section class="hero"><svg class="art" viewBox="0 0 300 260" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">'+
+ '<circle cx="210" cy="78" r="44" fill="#c9f26b"/><circle cx="232" cy="64" r="40" fill="#0d5638"/>'+
+ '<g fill="#e6f7ec" opacity=".8"><circle cx="120" cy="40" r="2"/><circle cx="270" cy="140" r="1.6"/><circle cx="150" cy="110" r="1.4"/><circle cx="60" cy="80" r="1.6"/><circle cx="285" cy="30" r="2"/></g>'+
+ '<path d="M0 260V200Q70 160 150 190T300 170V260Z" fill="#127a4f"/><path d="M0 260V225Q90 200 170 222T300 210V260Z" fill="#1a9a63"/>'+
+ '<path d="M236 214q-4-36 22-60q6 30-22 60z" fill="#2bc07f"/><path d="M236 214q-30-20-26-52q26 14 26 52z" fill="#22aa6f"/></svg>'+
+ '<div class="wrap"><h1>오늘 밤도 편안하게 주무세요</h1><p>'+kday(today())+' · '+(S.set.remind?'밤 '+kt(S.set.rtime).replace(/^\S+ /,'')+'에 잠자리 준비를 알려 드려요':'저녁 알림이 꺼져 있어요')+'</p>'+
+ '<button class="big lime" data-a="wake">밤에 깼을 때 누르세요</button></div></section>'+
+ '<div class="wrap"><h2>잠들기 전 루틴</h2><div class="grid">'+
+ ['fall_asleep','anxiety','hot_flash'].map(k=>'<button class="tile" data-a="rout" data-v="'+k+'"><span class="em">'+ROUT[k].em+'</span><b>'+ROUT[k].t+'</b><span>'+ROUT[k].d+' · '+ROUT[k].sec/60+'분</span></button>').join('')+'</div>'+
+ '<h2>어떤 소리를 들으며 주무실래요?</h2>'+
+ '<button class="big" data-a="play" data-v="'+last.id+'" style="margin-bottom:.9rem">▶ 지난번 소리 바로 듣기 · '+last.em+' '+last.label+' '+tlab(S.set.timer)+'</button>'+
+ sndBlock()+'<p class="note" style="margin-top:.8rem">소리는 고른 시간이 지나면 천천히 작아지다가 저절로 꺼져요.</p>'+
+ '<p class="foot">이 앱은 의료 진단을 대신하지 않아요. 불면이 오래 이어지면 병원에서 상담을 받아 보세요.</p></div>'}
+
+/* ---------- 📝 기록 ---------- */
+function newForm(date){const r=recs()[date];if(r)return Object.assign({},r,{reasons:r.reasons.slice(),exist:true});
+ const lp=S.set.lastPlay;let snd=0;if(lp&&(lp.date===addD(date,-1)&&lp.hour>=17||lp.date===date&&lp.hour<6))snd=lp.sound;
+ const prev=list().slice(-1)[0];
+ return{date,sat:0,bed:prev?prev.bed:'23:00',wake:prev?prev.wake:'06:30',reasons:[],nap:false,coffee:false,ex:false,sound:snd,exist:false}}
+function modeBanner(){
+ if(S.mode==='demo')return '<div class="banner"><span>지금 보시는 것은 <b>'+DEMO_NAME[S.demoUser]+'</b>의 가상 기록이에요. 바꾼 내용은 저장되지 않아요.</span><button data-a="mode" data-v="mine">내 기록으로 시작</button></div>';
+ return '<div class="banner"><span>내 기록 '+Object.keys(S.mine).length+'일 · '+(S.store==='sb'?'서버에 안전하게 저장돼요 (나만 볼 수 있어요)':S.sbErr?'서버에 연결하지 못해 이 기기에만 저장돼요':'서버에 연결하는 중이에요')+'</span><button data-a="mode" data-v="demo">예시 보기</button></div>'}
+const sliders={bed:[1200,1680],wake:[180,660]};
+const sv=(k,t)=>{let m=tmin(t);if(k==='bed'&&m<720)m+=1440;return m};
+function timeRow(k,label){const f=S.form,[lo,hi]=sliders[k];
+ return '<p class="lbl">'+label+'</p><div class="time"><button class="step" data-a="tstep" data-v="'+k+':-10" aria-label="'+label+' 10분 앞으로">−10분</button><div class="v" id="tv-'+k+'">'+kt(f[k])+'</div><button class="step" data-a="tstep" data-v="'+k+':10" aria-label="'+label+' 10분 뒤로">+10분</button></div>'+
+ '<input type="range" id="r-'+k+'" data-k="'+k+'" min="'+lo+'" max="'+hi+'" step="10" value="'+Math.min(hi,Math.max(lo,sv(k,f[k])))+'" aria-label="'+label+'">'}
+function vForm(){const f=S.form,t=today();
+ return '<div class="daynav"><button data-a="day" data-v="-1">◀ 전날</button><b>'+kday(f.date)+' 아침</b><button data-a="day" data-v="1" '+(f.date>=t?'disabled':'')+'>다음날 ▶</button></div>'+
+ (f.exist?'<p class="note" style="text-align:center;margin-top:.4rem">이미 기록한 날이에요. 고치고 저장하면 바뀌어요.</p>':'')+
+ '<p class="lbl">어젯밤 잠은 어떠셨어요?</p><div class="sat">'+[1,2,3].map(n=>'<button class="tile" data-a="sat" data-v="'+n+'" '+pr(f.sat===n)+'><span class="em">'+SAT[n][0]+'</span><b>'+SAT[n][1]+'</b></button>').join('')+'</div>'+
+ timeRow('bed','잠든 시간')+timeRow('wake','깬 시간')+
+ '<p class="note" id="durl" style="text-align:center;margin-top:.6rem;font-size:1rem">약 '+hm(dur(f.bed,f.wake))+' 주무셨어요</p>'+
+ '<p class="lbl">밤중에 깬 이유 <span class="note">(여러 개 고를 수 있어요)</span></p><div class="chips">'+
+ Object.keys(REASONS).map(k=>'<button class="chip" data-a="reason" data-v="'+k+'" '+pr(f.reasons.includes(k))+'>'+REASONS[k]+'</button>').join('')+
+ '<button class="chip" data-a="reason" data-v="none" '+pr(!f.reasons.length)+'>깨지 않았어요</button></div>'+
+ '<p class="lbl">어제 하신 것을 눌러 주세요</p><div class="sat">'+[['nap','💤','낮잠'],['coffee','☕','커피'],['ex','🚶','운동']].map(([k,e,l])=>'<button class="tile" data-a="flag" data-v="'+k+'" '+pr(f[k])+'><span class="em">'+e+'</span><b>'+l+(f[k]?' ✓':'')+'</b></button>').join('')+'</div>'+
+ '<p class="lbl">어젯밤 들은 소리</p><div class="chips">'+SOUNDS.map(s=>'<button class="chip" data-a="fsnd" data-v="'+s.id+'" '+pr(f.sound===s.id)+'>'+s.em+' '+s.label+'</button>').join('')+'<button class="chip" data-a="fsnd" data-v="0" '+pr(!f.sound)+'>안 들었어요</button></div>'+
+ '<div style="margin-top:1.6rem"><button class="big" data-a="save" '+(f.sat?'':'disabled')+'>'+(f.sat?'저장하기':'잠이 어떠셨는지 먼저 골라 주세요')+'</button></div>'+
+ (f.exist?'<div style="margin-top:.7rem"><button class="big ghost" data-a="del">이 날 기록 지우기</button></div>':'')}
+
+function weekData(off){const end=addD(today(),-7*off),days=[];for(let i=6;i>=0;i--)days.push(addD(end,-i));const R=recs();return{days,rs:days.map(d=>R[d]).filter(Boolean)}}
+function stat(rs){const o={n:rs.length,avg:mean(rs.map(r=>dur(r.bed,r.wake))),rc:{},good:rs.filter(r=>r.sat===3).length,bad:rs.filter(r=>r.sat===1).length,calm:rs.filter(r=>!r.reasons.length).length};
+ for(const k in REASONS)o.rc[k]=rs.filter(r=>r.reasons.includes(k)).length;return o}
+const satAvg=rs=>mean(rs.map(r=>r.sat));
+function sentences(w,rs,all,prev){const s=stat(rs),out=[];let head;
+ if(!s.n)return{head:'이 주에는 기록이 없어요',out:['아침에 30초만 들여 기록해 보세요. 기록이 쌓이면 쉬운 말로 정리해 드려요.']};
+ const top=Object.entries(s.rc).sort((a,b)=>b[1]-a[1])[0];
+ if(top[1]>=2)head=(w===0?'이번 주에는 ':'이 주에는 ')+REASONS[top[0]]+' 때문에 깬 날이 '+top[1]+'일이었어요';
+ else if(s.calm>=Math.ceil(s.n/2))head='밤중에 깨지 않은 날이 '+s.calm+'일이었어요';
+ else head=(w===0?'이번 주 ':'이 주 ')+'평균 '+hm(s.avg)+' 주무셨어요';
+ out.push('평균 '+hm(s.avg)+' 주무셨고, 보통 '+kt(avgClock(rs.map(r=>r.bed),true))+'에 잠들어 '+kt(avgClock(rs.map(r=>r.wake)))+'에 깨셨어요.');
+ const p=stat(prev);if(p.n>=3){const d=Math.round(s.avg-p.avg);if(Math.abs(d)>=20)out.push('지난주보다 평균 '+Math.abs(d)+'분 '+(d>0?'더':'덜')+' 주무셨어요.')}
+ const cmp=(k,good,bad)=>{const y=all.filter(r=>r[k]),n=all.filter(r=>!r[k]);if(y.length>=3&&n.length>=3){const d=satAvg(y)-satAvg(n);if(d>=.3)out.push(good);else if(d<=-.3)out.push(bad)}};
+ cmp('coffee','커피를 마신 날에도 잘 주무셨어요.','커피를 마신 날은 잠이 덜 만족스러웠어요. 커피는 점심 전까지 드셔 보세요.');
+ cmp('ex','운동한 날 더 잘 주무셨어요. 낮에 걷기를 이어 가 보세요.','운동한 날 오히려 덜 주무셨어요. 운동은 저녁 늦게보다 낮에 해 보세요.');
+ cmp('nap','낮잠을 잔 날에도 잘 주무셨어요.','낮잠을 잔 날은 밤잠이 덜 만족스러웠어요. 낮잠은 20분 이내로 줄여 보세요.');
+ const b=bestSound(all);if(b)out.push(b.obj+' 들은 날 더 잘 주무셨어요.');
+ return{head,out}}
+function soundStats(all){return SOUNDS.map(s=>{const r=all.filter(x=>x.sound===s.id);return{s,n:r.length,a:satAvg(r)}}).concat([{s:{label:'소리 없이',id:0},n:all.filter(x=>!x.sound).length,a:satAvg(all.filter(x=>!x.sound))}])}
+function bestSound(all){const st=soundStats(all).filter(x=>x.n>=3);if(st.length<2)return null;st.sort((a,b)=>b.a-a.a);
+ return st[0].s.id&&st[0].a-st[1].a>=.15?st[0].s:null}
+function safety(){const R=recs(),rs=[];for(let i=0;i<14;i++){const r=R[addD(today(),-i)];if(r)rs.push(r)}
+ const bad=rs.filter(r=>r.sat===1).length;if(bad>=4||(rs.length>=7&&satAvg(rs)<1.7))
+ return '<div class="warn"><b>최근 2주 동안 잠을 설친 날이 '+bad+'일이었어요.</b><p style="margin-top:.4rem">불면이 계속되거나 기분이 가라앉고 의욕이 없다면 혼자 견디지 마시고 가까운 병원에서 상담을 받아 보세요. 아래 \'병원에서 보여 줄 요약\'을 가져가시면 도움이 돼요.</p></div>';return ''}
+function vSee(){const w=weekData(S.week),pv=weekData(S.week+1),all=list(),T=today(),R=recs();
+ const s=stat(w.rs),txt=sentences(S.week,w.rs,all,pv.rs);
+ const bars=w.days.map(d=>{const r=R[d],dd=pd(d);if(!r)return '<div class="bar'+(d===T?' today':'')+'"><span class="h"> </span><i class="none"></i><small>'+WD[dd.getDay()]+'<br>'+dd.getDate()+'일</small></div>';
+  const m=dur(r.bed,r.wake);return '<div class="bar'+(d===T?' today':'')+'"><em>'+SAT[r.sat][0]+'</em><span class="h">'+(Math.round(m/6)/10)+'h</span><i style="height:'+Math.max(8,Math.min(100,m/600*100))*1.3+'px"></i><small>'+WD[dd.getDay()]+'<br>'+dd.getDate()+'일</small></div>'}).join('');
+ const st=soundStats(all),best=bestSound(all),mx=3;
+ const md=new Date();md.setDate(1);md.setMonth(md.getMonth()-S.month);const y=md.getFullYear(),mo=md.getMonth(),first=new Date(y,mo,1).getDay(),nd=new Date(y,mo+1,0).getDate();
+ let cal=WD.map(x=>'<div class="w">'+x+'</div>').join('')+'<div></div>'.repeat(first);
+ for(let i=1;i<=nd;i++){const d=ymd(new Date(y,mo,i)),r=R[d],fut=d>T;
+  cal+='<button data-a="openday" data-v="'+d+'" class="'+(fut?'fut':'')+(d===T?' tdy':'')+'" '+(fut?'disabled':'')+' aria-label="'+kday(d)+(r?' '+SAT[r.sat][1]:' 기록 없음')+'">'+i+'<em>'+(r?SAT[r.sat][0]:'·')+'</em></button>'}
+ return '<p class="find">'+txt.head+'</p>'+
+ '<div class="daynav" style="margin-top:0"><button data-a="week" data-v="1">◀ 지난주</button><b style="font-size:1rem">'+kday(w.days[0]).replace(/ \(.\)/,'')+' ~ '+kday(w.days[6]).replace(/ \(.\)/,'')+'</b><button data-a="week" data-v="-1" '+(S.week?'':'disabled')+'>다음 주 ▶</button></div>'+
+ '<div class="kpi" style="margin-top:.8rem"><div><b>'+(s.n?hm(s.avg):'-')+'</b><span>평균 수면</span></div><div><b>'+s.good+'일</b><span>😊 잘 잔 날</span></div><div><b>'+s.n+' / 7일</b><span>기록한 날</span></div></div>'+
+ '<div class="bars" role="img" aria-label="요일별 수면 시간 막대그래프">'+bars+'</div>'+
+ '<h2>쉬운 말 요약</h2><ul class="say">'+txt.out.map(t=>'<li>'+t+'</li>').join('')+'</ul>'+
+ safety()+
+ '<h2>소리별 잘 잔 정도</h2><div class="cmp">'+st.map(x=>'<div><span>'+(x.s.em?x.s.em+' ':'')+x.s.label+'</span><i class="'+(best&&best.id===x.s.id?'best':'')+'" style="width:'+(x.n?x.a/mx*100:2)+'%"></i><span class="note">'+(x.n?x.n+'일':'없음')+'</span></div>').join('')+'</div>'+
+ '<p class="note" style="margin-top:.5rem">막대가 길수록 그 소리를 들은 날 더 잘 주무셨어요. 전체 기록 '+all.length+'일 기준이에요.</p>'+
+ '<h2>이모지 달력</h2><div class="daynav" style="margin-top:0;margin-bottom:.6rem"><button data-a="month" data-v="1">◀ 지난달</button><b>'+y+'년 '+(mo+1)+'월</b><button data-a="month" data-v="-1" '+(S.month?'':'disabled')+'>다음 달 ▶</button></div>'+
+ '<div class="cal">'+cal+'</div><p class="note" style="margin-top:.5rem">날짜를 누르면 그날 기록을 보고 고칠 수 있어요.</p>'+
+ '<div style="margin-top:1.6rem"><button class="big" data-a="doc">🏥 병원에서 보여 줄 요약 보기</button></div>'}
+function vRecord(){if(!S.form)S.form=newForm(today());
+ return '<div class="wrap" style="padding-top:1rem"><div class="seg"><button data-a="rv" data-v="form" '+pr(S.rv==='form')+'>📝 아침 기록</button><button data-a="rv" data-v="see" '+pr(S.rv==='see')+'>📊 내 수면 보기</button></div>'+
+ modeBanner()+(S.rv==='form'?vForm():vSee())+'<p class="foot">이 앱은 의료 진단을 대신하지 않아요.</p></div>'}
+
+/* ---------- 💡 수면 습관 ---------- */
+function todayCard(){const R=recs(),rs=[];for(let i=0;i<7;i++){const r=R[addD(today(),-i)];if(r)rs.push(r)}
+ const s=stat(rs),top=Object.entries(s.rc).sort((a,b)=>b[1]-a[1])[0],doy=Math.floor((pd(today())-new Date(pd(today()).getFullYear(),0,0))/864e5);
+ const map={hot_flash:['temperature'],worry:['mind'],toilet:['caffeine'],early_wake:['light','schedule']};
+ if(top&&top[1]>=2){const ids=CARDS.map((c,i)=>i).filter(i=>map[top[0]].includes(CARDS[i][0]));return{i:ids[doy%ids.length],why:'최근 일주일 동안 '+REASONS[top[0]]+' 때문에 깬 날이 '+top[1]+'일이라 이 카드를 골랐어요.'}}
+ return{i:doy%CARDS.length,why:''}}
+function vHabit(){const tc=todayCard();if(S.card==null)S.card=tc.i;const c=CARDS[S.card],isT=S.card===tc.i;
+ return '<div class="wrap" style="padding-top:.6rem"><div class="habit"><span class="tag">'+(isT?'오늘의 수면 습관':'수면 습관 '+(S.card+1)+' / '+CARDS.length)+' · '+CATN[c[0]]+'</span>'+
+ '<h3>'+c[1]+'</h3><p>'+c[2]+'</p>'+(isT&&tc.why?'<p class="why">'+tc.why+'</p>':'')+'</div>'+
+ '<div style="margin-top:.8rem"><button class="big" data-a="speak" data-l="🔊 카드 읽어 주기">🔊 카드 읽어 주기</button></div>'+
+ '<div class="row2"><button class="big ghost" data-a="card" data-v="-1">◀ 이전</button><button class="big ghost" data-a="card" data-v="1">다음 ▶</button></div>'+
+ (isT?'':'<div style="margin-top:.6rem"><button class="big ghost" data-a="card" data-v="t">오늘의 카드로 돌아가기</button></div>')+
+ '<details><summary>수면 습관 '+CARDS.length+'가지 모두 보기</summary><ol>'+CARDS.map((x,i)=>'<li><button data-a="cardi" data-v="'+i+'" style="text-align:left;min-height:44px;font-weight:600">'+x[1]+'</button></li>').join('')+'</ol></details>'+
+ '<h2>알아 두세요</h2><div class="card"><p>이 앱은 수면 습관을 돕는 도구이고 <b>의료 진단을 대신하지 않아요.</b> 수면 습관 카드는 불면증 인지행동치료(CBT-I)에서 쓰는 수면 원칙을 쉬운 말로 옮긴 것이에요.</p>'+
+ '<p style="margin-top:.8rem"><b>이럴 때는 병원 상담을 권해요</b></p><ul style="margin:.4rem 0 0;padding-left:1.2rem"><li>잠을 설치는 날이 일주일에 3일 넘게, 3개월 넘게 이어질 때</li><li>기분이 가라앉고 즐거운 일이 없을 때</li><li>열감과 식은땀 때문에 일상이 힘들 때</li><li>심하게 코를 골거나 자다가 숨이 멎는다는 말을 들을 때</li></ul>'+
+ '<p style="margin-top:.8rem">마음이 너무 힘들 때는 혼자 견디지 마세요. 자살예방상담전화 <b>109</b>, 정신건강위기상담 <b>1577-0199</b>에서 24시간 이야기를 들어 줘요.</p></div>'+
+ '<p class="foot">회원가입 없이 무료로 쓰는 서비스예요.</p></div>'}
+
+/* ---------- 겹쳐 뜨는 화면 ---------- */
+let BR=null;
+function closeOv(){clearInterval(BR);BR=null;stopSpeak();ov.className='ov';ov.innerHTML='';document.body.style.overflow=''}
+function showOv(cls,html){ov.className='ov on '+cls;ov.innerHTML='<div class="in">'+html+'</div>';document.body.style.overflow='hidden';ov.scrollTop=0;const f=ov.querySelector('button');if(f)f.focus({preventScroll:true})}
+function openRoutine(k){const r=ROUT[k];closeOv();
+ showOv('dark','<div class="top"><button class="x" data-a="close">닫기 ✕</button></div><h2 style="margin-top:.6rem;font-size:1.6rem">'+r.em+' '+r.t+'</h2>'+
+ '<div class="breath"><div class="circle" id="circ"><div><b id="ph">시작해요</b><span id="cnt"></span></div></div></div>'+
+ '<p class="note" id="rleft" style="text-align:center;color:#9fbcab">'+r.sec/60+'분 동안 원 크기에 맞춰 숨을 쉬어 보세요</p>'+
+ '<p class="script">'+r.s+'</p><button class="big" data-a="speak" data-l="🔊 음성으로 듣기" data-v="'+k+'">🔊 음성으로 듣기</button>'+
+ '<h2 style="margin-top:2.2rem">어떤 소리를 들으며 주무실래요?</h2>'+sndBlock());
+ let pi=0,left=r.ph[0][1],total=r.sec;const circ=$('#circ');
+ const set=()=>{const[p,s]=r.ph[pi];$('#ph').textContent=p;$('#cnt').textContent=left;
+  if(left===s){circ.style.transitionDuration=s+'s';circ.style.transform=/들이/.test(p)?'scale(1)':/멈/.test(p)?circ.style.transform:'scale(.62)'}};
+ set();BR=setInterval(()=>{total--;left--;if(left<=0){pi=(pi+1)%r.ph.length;left=r.ph[pi][1]}
+  if(total<=0){clearInterval(BR);$('#ph').textContent='잘 하셨어요';$('#cnt').textContent='';circ.style.transform='scale(.8)';$('#rleft').textContent='이제 소리를 고르고 편히 쉬세요';return}
+  set();$('#rleft').textContent='남은 시간 '+clock(total)},1000)}
+function openSoundView(){const s=SOUNDS.find(x=>x.id===A.id)||SOUNDS[0];clearInterval(BR);
+ showOv('dark','<div class="top"><button class="x" data-a="close">작게 보기</button></div>'+
+ '<p class="sndname"><em>'+s.em+'</em>'+s.label+'</p>'+
+ '<button class="play" id="playb" data-a="toggle" aria-label="재생 또는 일시 정지">'+(A.playing?'❚❚':'▶')+'</button>'+
+ '<p class="remain" id="remain">'+(A.master?clock(A.playing?(A.endAt-Date.now())/1000:A.left):'소리가 꺼졌어요')+'</p>'+
+ '<p style="text-align:center;color:#7f9c8b;margin-top:.3rem">뒤에 꺼져요 · 타이머 바꾸기</p>'+
+ '<div class="seg" style="margin-top:.8rem">'+[30,60,120].map(m=>'<button data-a="retime" data-v="'+m+'" '+pr(S.set.timer===m)+'>'+tlab(m)+'</button>').join('')+'</div>'+
+ '<div style="margin-top:2rem"><button class="big ghost" data-a="stopsnd">소리 끄고 닫기</button></div>')}
+function openWake(){showOv('sheet','<div class="top"><button class="x" data-a="close">닫기 ✕</button></div><h2 style="margin-top:.4rem">왜 깨셨나요?</h2><p class="note">시계는 보지 않으셔도 돼요. 하나만 눌러 주세요.</p>'+
+ '<div class="grid" style="margin-top:1rem">'+[['hot_flash','몸이 뜨거워서 깼어요'],['night_wake','그냥 깼어요'],['early_wake','새벽에 일찍 깼어요'],['anxiety','걱정이 떠올라요']].map(([k,l])=>'<button class="tile" data-a="rout" data-v="'+k+'"><span class="em">'+ROUT[k].em+'</span><b>'+l+'</b><span>'+ROUT[k].d+'</span></button>').join('')+'</div>')}
+function openSettings(){const s=S.set;
+ showOv('sheet','<div class="top"><button class="x" data-a="close">닫기 ✕</button></div><h2 style="margin-top:.2rem">설정</h2>'+
+ '<p class="lbl">글씨 크기</p><div class="seg">'+['보통','크게','아주 크게'].map((l,i)=>'<button data-a="fs" data-v="'+i+'" '+pr(s.fs===i)+' style="font-size:'+(1+i*.15)+'rem">'+l+'</button>').join('')+'</div>'+
+ '<p class="lbl">화면 밝기</p><div class="seg">'+[['auto','기기 따라'],['light','밝게'],['dark','어둡게']].map(([k,l])=>'<button data-a="theme" data-v="'+k+'" '+pr(s.theme===k)+'>'+l+'</button>').join('')+'</div>'+
+ '<p class="lbl">저녁 알림</p><div class="seg"><button data-a="remind" data-v="1" '+pr(s.remind)+'>켜기</button><button data-a="remind" data-v="0" '+pr(!s.remind)+'>끄기</button></div>'+
+ (s.remind?'<div class="time" style="margin-top:.7rem"><button class="step" data-a="rstep" data-v="-30">−30분</button><div class="v">'+kt(s.rtime)+'</div><button class="step" data-a="rstep" data-v="30">+30분</button></div><p class="note" style="margin-top:.4rem">이 화면을 열어 두면 그 시간에 안내가 떠요.</p>':'')+
+ '<p class="lbl">어떤 기록을 볼까요?</p><div class="grid">'+
+ '<button class="tile" data-a="mode" data-v="mine" '+pr(S.mode==='mine')+'><b>내 기록</b><span>'+Object.keys(S.mine).length+'일 기록됨</span></button>'+
+ Object.keys(DEMO_NAME).map(k=>'<button class="tile" data-a="demo" data-v="'+k+'" '+pr(S.mode==='demo'&&S.demoUser===k)+'><b>'+DEMO_NAME[k].split(' · ')[0]+'</b><span>'+DEMO_NAME[k].split(' · ')[1]+' · 가상 데이터</span></button>').join('')+'</div>'+
+ '<p class="note" style="margin-top:1rem">가입 없이 쓰는 무료 서비스예요. 이름·연락처는 받지 않아요. 기록은 이 휴대폰(브라우저)에 연결된 익명 계정에 저장돼요.</p>')}
+function openDoc(){const R=recs(),T=today(),rs=[];for(let i=0;i<30;i++){const r=R[addD(T,-i)];if(r)rs.push(r)}
+ const s=stat(rs),from=addD(T,-29);const hb=(l,n,tot)=>'<div class="hb"><span>'+l+'</span><i style="width:'+(tot?n/tot*100:0)+'%"></i><b>'+n+'일</b></div>';
+ showOv('doc','<div class="top"><button class="x" data-a="close">닫기 ✕</button></div>'+
+ '<p style="color:#4b5b51">최근 30일 수면 요약 · '+kday(from)+' ~ '+kday(T)+'</p><h2>이 화면을 의사 선생님께 보여 주세요</h2>'+
+ (s.n?'<table><tr><td>기록한 날</td><td><b>'+s.n+'일</b> / 30일</td></tr><tr><td>평균 수면 시간</td><td><b>'+hm(s.avg)+'</b></td></tr>'+
+ '<tr><td>평균 잠든 시각</td><td>'+kt(avgClock(rs.map(r=>r.bed),true))+'</td></tr><tr><td>평균 깬 시각</td><td>'+kt(avgClock(rs.map(r=>r.wake)))+'</td></tr>'+
+ '<tr><td>밤중에 깨지 않은 날</td><td>'+s.calm+'일</td></tr><tr><td>낮잠 · 커피 · 운동</td><td>낮잠 '+rs.filter(r=>r.nap).length+'일 · 커피 '+rs.filter(r=>r.coffee).length+'일 · 운동 '+rs.filter(r=>r.ex).length+'일</td></tr></table>'+
+ '<h3 style="margin:1.4rem 0 .4rem">잠 만족도</h3>'+[3,2,1].map(n=>hb(SAT[n][0]+' '+SAT[n][1],rs.filter(r=>r.sat===n).length,s.n)).join('')+
+ '<h3 style="margin:1.4rem 0 .4rem">밤중에 깬 이유</h3>'+Object.keys(REASONS).map(k=>hb(REASONS[k],s.rc[k],s.n)).join('')
+ :'<p style="margin-top:1rem">최근 30일 동안의 기록이 없어요.</p>')+
+ '<p class="small">스스로 기록한 내용을 정리한 것이며 의료 진단이 아닙니다. 갱년기 화이팅 앱에서 만든 요약입니다.'+(S.mode==='demo'?' (지금은 가상 데이터를 보여 주고 있어요)':'')+'</p>')}
+
+/* ---------- 그리기 ---------- */
+function render(){
+ view.innerHTML=S.tab==='tonight'?vTonight():S.tab==='record'?vRecord():vHabit();
+ document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.v===S.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ syncSpeak()}
+function setTime(k,m){const f=S.form;f[k]=mt(m);const el=document.getElementById('tv-'+k);if(el)el.textContent=kt(f[k]);
+ const r=document.getElementById('r-'+k);if(r){const[lo,hi]=sliders[k];r.value=Math.min(hi,Math.max(lo,sv(k,f[k])))}
+ const d=document.getElementById('durl');if(d)d.textContent='약 '+hm(dur(f.bed,f.wake))+' 주무셨어요'}
+
+const ACT={
+ tab(v){S.tab=v;if(v==='record')S.form=null;render();window.scrollTo(0,0)},
+ settings:openSettings,close:closeOv,wake:openWake,
+ rout(v){openRoutine(v)},
+ play(v){startSound(+v,S.set.timer)},
+ timer(v){S.set.timer=+v;saveSet();document.querySelectorAll('[data-a=timer]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));if(!ov.classList.contains('on'))render()},
+ retime(v){S.set.timer=+v;saveSet();if(A.master){A.left=+v*60;A.endAt=Date.now()+A.left*1000;A.fading=false;if(A.master){A.master.gain.cancelScheduledValues(A.ac.currentTime);A.master.gain.setValueAtTime(.9,A.ac.currentTime)}}openSoundView()},
+ toggle(){if(!A.master){startSound(A.id||S.set.lastSound,S.set.timer);return}toggleSound()},
+ stopsnd(){stopSound();closeOv();render()},
+ speak(v,b){if(speaking){stopSpeak();return}if(v&&ROUT[v])speak(dec(ROUT[v].t+'. '+ROUT[v].s));else{const c=CARDS[S.card];speak(dec(c[1]+'. '+c[2]))}},
+ rv(v){S.rv=v;render()},
+ sat(v){S.form.sat=+v;render()},
+ tstep(v){const[k,d]=v.split(':');let m=sv(k,S.form[k])+ +d;const[lo,hi]=sliders[k];m=Math.min(hi,Math.max(lo,m));setTime(k,m)},
+ reason(v){const f=S.form;if(v==='none')f.reasons=[];else f.reasons=f.reasons.includes(v)?f.reasons.filter(x=>x!==v):f.reasons.concat(v);render()},
+ flag(v){S.form[v]=!S.form[v];render()},
+ fsnd(v){S.form.sound=+v;render()},
+ day(v){const d=addD(S.form.date,+v);if(d>today())return;S.form=newForm(d);render()},
+ async save(){const f=S.form;if(!f.sat)return;const r=clean(f);await putRec(r);S.form=newForm(r.date);
+  toast(S.mode==='demo'?'예시에 반영했어요 (저장되지는 않아요)':'저장했어요. 오늘도 수고 많으셨어요!');S.rv='see';S.week=0;render();window.scrollTo(0,0)},
+ async del(){const d=S.form.date;const b=document.querySelector('[data-a=del]');
+  if(b&&!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지워져요';return}
+  await delRec(d);S.form=newForm(d);toast('기록을 지웠어요');render()},
+ week(v){S.week=Math.max(0,S.week+ +v);render()},
+ month(v){S.month=Math.max(0,S.month+ +v);render()},
+ openday(v){S.form=newForm(v);S.rv='form';render();window.scrollTo(0,0)},
+ doc:openDoc,
+ mode(v){S.mode=v;LS.set('mode',v);S.form=null;S.card=null;closeOv();render();toast(v==='mine'?'내 기록을 보여 드려요':DEMO_NAME[S.demoUser]+' 가상 기록이에요')},
+ demo(v){S.demoUser=v;LS.set('demoUser',v);ACT.mode('demo')},
+ card(v){if(v==='t')S.card=todayCard().i;else S.card=(S.card+ +v+CARDS.length)%CARDS.length;stopSpeak();render()},
+ cardi(v){S.card=+v;render();window.scrollTo(0,0)},
+ fs(v){S.set.fs=+v;saveSet();openSettings()},
+ theme(v){S.set.theme=v;saveSet();openSettings()},
+ remind(v){S.set.remind=v==='1';saveSet();openSettings();render()},
+ rstep(v){S.set.rtime=mt(tmin(S.set.rtime)+ +v);saveSet();openSettings();render()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(f)f(b.dataset.v,b)});
+view.addEventListener('input',e=>{const t=e.target;if(t.type==='range'&&t.dataset.k)setTime(t.dataset.k,+t.value)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))closeOv()});
+
+/* 저녁 알림: 화면을 열어 둔 동안 그 시간이 되면 안내 */
+let lastRem='';setInterval(()=>{if(!S.set.remind)return;const n=new Date(),k=ymd(n)+S.set.rtime;
+ if(pad(n.getHours())+':'+pad(n.getMinutes())===S.set.rtime&&lastRem!==k){lastRem=k;toast('🌙 잠자리 준비할 시간이에요');}},20000);
+
+applySet();render();initSb();
+}
+</script>
+</body>
+</html>
